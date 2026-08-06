@@ -1,0 +1,57 @@
+---
+import { getCollection } from 'astro:content';
+import '../styles/global.css';
+
+const lessons = await getCollection('lessons');
+const levels = [...new Set(lessons.map((lesson) => lesson.data.level))];
+const levelNames = Object.fromEntries(lessons.map((lesson) => [lesson.data.level, lesson.data.levelTitle]));
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>月月中文 Yueyue · HSK</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="topbar"><span class="brand">🌙 月月中文 · Yueyue</span><span class="progress">Kho học HSK</span></header>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">KHO HỌC TIẾNG TRUNG</div>
+        <h1>Chọn cấp độ <span>HSK</span></h1>
+        <p>Chọn cấp độ và bài học để bắt đầu luyện tiếng Trung.</p>
+      </section>
+      <section class="section">
+        <h2>Cấp độ</h2>
+        <div class="selector" id="levelSelector">
+          {levels.map((level, index) => <button class:list={{ active: index === 0 }} data-level={level}>{levelNames[level]}</button>)}
+        </div>
+      </section>
+      {levels.map((level, index) => (
+        <section class="section level-panel" data-level-panel={level} hidden={index !== 0}>
+          <h2>{levelNames[level]}</h2>
+          <p class="muted">{lessons.filter((lesson) => lesson.data.level === level).length} bài học</p>
+          {lessons.filter((lesson) => lesson.data.level === level).sort((a, b) => a.data.lessonNumber - b.data.lessonNumber).map((lesson) => (
+            <a class="lesson-link" href={`/hsk/${lesson.data.level}/${lesson.id.split('/').pop()}/`}>
+              Bài {lesson.data.lessonNumber}: {lesson.data.title}
+              <small>{lesson.data.section} · {lesson.data.vietnameseTitle}</small>
+            </a>
+          ))}
+        </section>
+      ))}
+      <p class="footer">Nội dung được tổ chức theo HSK → phần → bài học.</p>
+    </main>
+    <script>
+      const buttons = document.querySelectorAll('[data-level]');
+      const panels = document.querySelectorAll('[data-level-panel]');
+      buttons.forEach((button) => button.addEventListener('click', () => {
+        const level = button.dataset.level;
+        buttons.forEach((item) => item.classList.toggle('active', item === button));
+        panels.forEach((panel) => { panel.hidden = panel.dataset.levelPanel !== level; });
+      }));
+    </script>
+  </body>
+</html>
